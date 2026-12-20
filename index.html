@@ -47,7 +47,7 @@
         /* 折りたたんだ（閉じた）時の専用スタイル */
         #ui-panel.collapsed {
             max-height: none !important;
-            padding: 10px 15px !important;
+            padding: 8px 10px !important;
             overflow: hidden !important;
             width: auto;
             max-width: calc(100vw - 20px);
@@ -84,7 +84,8 @@
             border-radius: 10px; 
             white-space: nowrap; /* テキストの意図しない改行を防止 */
         }
-        .collapsed #ui-content { display: none; }
+        .collapsed #ui-content, .collapsed .app-title { display: none; }
+        .collapsed .panel-header { margin: 0; padding: 0; border-bottom: none; position: static; }
 
         .app-title { 
             font-size: 1.2rem; 
@@ -182,7 +183,7 @@
             font-size: 12px; 
             font-weight: bold; 
             z-index: 90; 
-            pointer-events: none; 
+            cursor: pointer; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; 
         }
         .crosshair { position: absolute; top: 50%; left: 50%; width: 20px; height: 20px; border: 2px solid rgba(0,0,0,0.15); border-radius: 50%; transform: translate(-50%, -50%); pointer-events: none; }
     </style>
@@ -228,7 +229,7 @@
                 <button id="btn-back" class="btn-anim" onclick="setHugMode('back')">バックハグ</button>
             </div>
             <button class="switch-btn swap-btn" onclick="swapAB()">⇄ AとBを入れ替える</button>
-            <button class="switch-btn" onclick="switchView()">🔄 視点を切り替える</button>
+            <button class="switch-btn" onclick="switchView()">🔄 視点を切り替える（現在：全体三人称）</button>
         </div>
         
         <div id="info-container">
@@ -238,7 +239,7 @@
             </button>
             <div class="other-tools-link">
                 <p style="font-size: 10px; color: #888; margin-bottom: 8px;">こちらもチェック❣🤩</p>
-                <a href="https://qwertyaz111.github.io/my-site-hub/">ツール・シミュレーター一覧</a>
+                <a href="https://qwertyaz111.github.io/my-site-hub/">体格差シミュレーター一覧</a>
             </div>
             <div class="usage-notes">
                 スクショ投稿や加工、トレース等はご自由にお楽しみください。<br>
@@ -248,7 +249,19 @@
     </div>
 </div>
 
-<div id="view-label">三人称視点</div>
+<div id="view-label" onclick="switchView()">↻ 三人称視点</div>
+<script>
+    // 視点ボタンの現在表示を本体で同期する（lang-button.js の後付け書き換えに頼らない）
+    window.syncViewBtn = function () {
+        var label = document.getElementById('view-label');
+        var btn = document.querySelector('button[onclick*="switchView"]');
+        if (!label || !btn) return;
+        var text = label.textContent.replace(/↻/g, '').trim();
+        if (!text) return;
+        var name = text === '三人称視点' ? '全体三人称' : text.replace(/\s*の視点$/, ' 一人称');
+        btn.textContent = '🔄 視点を切り替える（現在：' + name + '）';
+    };
+</script>
 <div class="crosshair" id="crosshair" style="display:none;"></div>
 <div id="canvas-container"></div>
 
@@ -321,7 +334,7 @@ function init() {
         const panel = document.getElementById('ui-panel');
         const text = document.getElementById('toggle-text');
         panel.classList.toggle('collapsed');
-        text.innerText = panel.classList.contains('collapsed') ? '開く' : '閉じる';
+        text.innerText = panel.classList.contains('collapsed') ? '設定を表示' : '閉じる';
     };
 
     updateScene();
@@ -525,7 +538,7 @@ function updateScene() {
 
     if(currentView !== '3rd') {
         const myName = (currentView === 'A') ? nA : nB;
-        document.getElementById('view-label').innerText = `${myName} の視点`;
+        document.getElementById('view-label').innerText = '↻ ' + (`${myName} の視点`); syncViewBtn();
         if(currentView === 'A') { personA.headParts.visible = false; personA.nameTag.visible = false; }
         if(currentView === 'B') { personB.headParts.visible = false; personB.nameTag.visible = false; }
     }
@@ -643,10 +656,10 @@ function switchView() {
     const nB = document.getElementById('nameB').value||'B';
     
     if (currentView === '3rd') {
-        document.getElementById('view-label').innerText = '三人称視点';
+        document.getElementById('view-label').innerText = '↻ ' + ('三人称視点'); syncViewBtn();
     } else {
         const myName = (currentView === 'A') ? nA : nB;
-        document.getElementById('view-label').innerText = `${myName} の視点`;
+        document.getElementById('view-label').innerText = '↻ ' + (`${myName} の視点`); syncViewBtn();
     }
 
     document.getElementById('crosshair').style.display = currentView === '3rd' ? 'none' : 'block';
