@@ -110,6 +110,13 @@
         .input-group { display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 12px; margin-bottom: 10px; }
         .group-a { background: #fff5f0; border: 1px solid #ffe0d0; }
         .group-b { background: #f0f7ff; border: 1px solid #d0e7ff; }
+        .group-layout { background: #f9f9f9; border: 1px solid #eee; }
+        /* 四重奏の配置（アメリカ式／ウィーン式／対向配置）と同じ radio-switch */
+        .radio-switch { display: flex; gap: 4px; background: #eee; padding: 3px; border-radius: 8px; margin-top: 2px; }
+        .radio-switch label { flex: 1; text-align: center; font-size: 11px; font-weight: bold; padding: 6px 0; border-radius: 6px; cursor: pointer; color: #666; transition: 0.2s; user-select: none; }
+        .radio-switch input { display: none; }
+        .radio-switch input:checked + label { background: white; color: #333; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+
         .section-header { display: flex; align-items: center; gap: 8px; margin-bottom: 3px; }
         .section-header strong { font-size: 15px; color: #444; }
         .input-row { display: flex; gap: 8px; align-items: flex-end; width: 100%; }
@@ -222,12 +229,17 @@
                 <div class="input-item" style="flex: 0.35;"><span class="hint">色</span><input type="color" id="colorB" class="color-picker" value="#ffad60" oninput="updateScene()"></div>
             </div>
         </div>
+        <div class="input-group group-layout">
+            <div class="section-header"><strong>配置設定</strong></div>
+            <div class="input-item">
+                <div class="radio-switch">
+                    <input type="radio" id="btn-front" name="hugMode" value="front" checked onchange="setHugMode('front')"><label for="btn-front">正面ハグ</label>
+                    <input type="radio" id="btn-back" name="hugMode" value="back" onchange="setHugMode('back')"><label for="btn-back">バックハグ</label>
+                </div>
+            </div>
+        </div>
 
         <div style="padding: 0 5px;">
-            <div class="anim-controls">
-                <button id="btn-front" class="btn-anim active" onclick="setHugMode('front')">正面ハグ</button>
-                <button id="btn-back" class="btn-anim" onclick="setHugMode('back')">バックハグ</button>
-            </div>
             <button class="switch-btn swap-btn" onclick="swapAB()">⇄ AとBを入れ替える</button>
             <button class="switch-btn" onclick="switchView()">🔄 視点を切り替える（現在：全体三人称）</button>
         </div>
@@ -326,18 +338,14 @@ function init() {
     // 入力フォームからフォーカスが外れた際に画面・パネルのスクロールを復元
     document.querySelectorAll('#ui-panel input, #ui-panel select').forEach(element => {
         element.addEventListener('blur', () => {
-            const panel = document.getElementById('ui-panel');
-            if (panel) {
-                panel.scrollTop = 0;
-            }
             window.scrollTo(0, 0);
         });
     });
 
     window.setHugMode = (m) => {
         hugMode = m; 
-        document.getElementById('btn-front').classList.toggle('active', m === 'front');
-        document.getElementById('btn-back').classList.toggle('active', m === 'back');
+        document.getElementById('btn-front').checked = (m === 'front');
+        document.getElementById('btn-back').checked = (m === 'back');
         updateScene();
     };
 
@@ -492,35 +500,35 @@ function updateScene() {
     personB = createMannequin(document.getElementById('colorB').value, hB, gB, document.getElementById('nameB').value, 'B', {});
     
     if (hugMode === 'front') {
-        const dist = 0.34;
+        const dist = 0.30;
         personA.position.z = -dist / 2; personA.rotation.y = 0;
         personB.position.z = dist / 2; personB.rotation.y = Math.PI;
 
         // Aの腕
         const dxA = (personB.userData.width / 2 + personA.userData.armThick * 0.5) - personA.userData.shoulderW;
-        const angleZA = Math.atan2(dxA, dist);
+        const angleZA = Math.atan2(dxA, dist) + 0.18; // 肘を相手の胴体の外側へ逃がし、腕が胴体に埋まらないようにする
         const dyA = personA.userData.shoulderY - (personB.userData.legH + personB.userData.torsoH * 0.6);
         const angleXA = Math.atan2(dyA, dist);
         personA.arms.forEach((arm, i) => {
             arm.rotation.z = (i === 0 ? -1 : 1) * angleZA;
-            arm.rotation.x = - (Math.PI / 2) + angleXA;
-            arm.joint.rotation.z = -(i === 0 ? -1 : 1) * 0.4; // 肘を曲げて前腕を相手の背中側へ回す
+            arm.rotation.x = - (Math.PI / 2) + angleXA + 0.45;
+            arm.joint.rotation.z = -(i === 0 ? -1 : 1) * 0.25; arm.joint.rotation.x = -1.1; // 肘を曲げて前腕を相手の背中の外側へ回す（胴体を貫通させない）
         });
 
         // Bの腕
         const dxB = (personA.userData.width / 2 + personB.userData.armThick * 0.5) - personB.userData.shoulderW;
-        const angleZB = Math.atan2(dxB, dist);
+        const angleZB = Math.atan2(dxB, dist) + 0.18;
         const dyB = personB.userData.shoulderY - (personA.userData.legH + personA.userData.torsoH * 0.6);
         const angleXB = Math.atan2(dyB, dist);
         personB.arms.forEach((arm, i) => {
             arm.rotation.z = (i === 0 ? -1 : 1) * angleZB;
-            arm.rotation.x = - (Math.PI / 2) + angleXB;
-            arm.joint.rotation.z = -(i === 0 ? -1 : 1) * 0.35; // 肘を曲げて前腕を相手の背中側へ回す
+            arm.rotation.x = - (Math.PI / 2) + angleXB + 0.45;
+            arm.joint.rotation.z = -(i === 0 ? -1 : 1) * 0.25; arm.joint.rotation.x = -1.1; // 肘を曲げて前腕を相手の背中の外側へ回す（胴体を貫通させない）
         });
 
     } else {
         // バックハグ
-        const dist = 0.28;
+        const dist = 0.30;
         personA.position.z = 0.1; personA.rotation.y = 0;
         personB.position.z = -dist + 0.1; personB.rotation.y = 0; 
         
@@ -528,22 +536,22 @@ function updateScene() {
         personA.arms.forEach((arm, i) => { 
             arm.rotation.x = 0;
             arm.rotation.z = 0; 
-            arm.joint.rotation.x = -0.2;
+            arm.joint.rotation.x = -0.3;
         });
 
         // Bの腕（Aの胴体にピタッと触れる計算）
         const targetSideX = personA.userData.width / 2 + personB.userData.armThick * 0.5;
         const dxB = targetSideX - personB.userData.shoulderW;
         
-        const hugAngleZ = Math.atan2(dxB, dist);
+        const hugAngleZ = Math.atan2(dxB, dist) + 0.12; // 肘をAの胴体の外側へ逃がす
         const targetY = personA.userData.legH + (personA.userData.torsoH * 0.5); 
         const dyB = personB.userData.shoulderY - targetY;
         const hugAngleX = Math.atan2(dyB, dist);
 
         personB.arms.forEach((arm, i) => {
             arm.rotation.z = (i === 0 ? -1 : 1) * hugAngleZ;
-            arm.rotation.x = - (Math.PI / 2) + hugAngleX; 
-            arm.joint.rotation.z = -(i === 0 ? -1 : 1) * 0.1; // 肘を曲げて前腕をAのお腹の前へ回す（強く曲げると前腕がAの胴体の角に埋まるため、埋まらない範囲に抑える）
+            arm.rotation.x = - (Math.PI / 2) + hugAngleX + 0.30; // 上腕は斜め下へ、肘を低く落とす
+            arm.joint.rotation.z = -(i === 0 ? -1 : 1) * 0.12; arm.joint.rotation.x = -(hugAngleX + 0.30); // 肘を曲げて前腕を水平に前へ回す（胴体の角をかすめて貫通させない）
         });
     }
 
